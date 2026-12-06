@@ -75,7 +75,7 @@ class CollegeMonogramWidget extends StatelessWidget {
           monogramUrl,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => Container(
-            color: const Color(0xFF1B4332),
+            color: ParentPortalApp.primaryGreen,
             alignment: Alignment.center,
             child: const Icon(
               Icons.shield,
@@ -237,7 +237,7 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
                     Center(
                       child: CollegeMonogramWidget(
                         apiUrl: _apiUrlController.text,
-                        size: 82,
+                        size: 84,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -471,10 +471,21 @@ class _PersonalInformationTab extends StatelessWidget {
     required this.apiUrl,
   });
 
-  String _pick(List<String> keys, {String fallback = '-'}) {
+  String _pick(List<String> keys, {String fallback = 'Not Available'}) {
+    final normalized = <String, dynamic>{};
+    profile.forEach((k, v) {
+      normalized[k
+          .toString()
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]'), '')] = v;
+    });
+
     for (final k in keys) {
-      final val = profile[k];
-      if (val != null && val.toString().trim().isNotEmpty) {
+      final cleanKey = k.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final val = profile[k] ?? normalized[cleanKey];
+      if (val != null &&
+          val.toString().trim().isNotEmpty &&
+          val.toString().trim() != '-') {
         return val.toString().trim();
       }
     }
@@ -482,7 +493,7 @@ class _PersonalInformationTab extends StatelessWidget {
   }
 
   String _resolvePhotoUrl(String rawPhoto) {
-    if (rawPhoto.isEmpty || rawPhoto == '-') return '';
+    if (rawPhoto.isEmpty || rawPhoto == 'Not Available') return '';
     if (rawPhoto.startsWith('http://') || rawPhoto.startsWith('https://')) {
       return rawPhoto;
     }
@@ -494,222 +505,294 @@ class _PersonalInformationTab extends StatelessWidget {
     return '${uri.scheme}://${uri.host}$portPart/$cleanPath';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final fullNameWithParent =
-        '${_pick(['cadet_name', 'name'], fallback: 'Cadet')} S/O ${_pick(['father_name', 'father'], fallback: '-')}';
-    final collegeNo = _pick(['college_no', 'college_number']);
-    final status = _pick(['status', 'cadet_status']);
-    final psyCat = _pick(['current_psy_cat', 'psy_cat', 'medical_cat']);
-    final age = _pick(['age']);
-    final joiningDate = _pick(['joining_date', 'date_of_joining', 'doj']);
-    final photoUrl = _resolvePhotoUrl(
-      _pick(['photo', 'image', 'picture', 'cadet_photo', 'profile_pic'],
-          fallback: ''),
-    );
-
-    final fields = <MapEntry<String, String>>[
-      MapEntry('Class', _pick(['class', 'current_class'])),
-      MapEntry('Group', _pick(['group', 'academic_group'])),
-      MapEntry('House', _pick(['house', 'house_name'])),
-      MapEntry('Initial Category',
-          _pick(['initial_category', 'initial_cat', 'entry_category'])),
-      MapEntry('Father Education',
-          _pick(['father_education', 'father_edu'])),
-      MapEntry('Mother Education',
-          _pick(['mother_education', 'mother_edu'])),
-      MapEntry('Father Status', _pick(['father_status'])),
-      MapEntry('Any Disease', _pick(['any_disease', 'disease', 'illness'])),
-      MapEntry('Family Structure',
-          _pick(['family_structure', 'family_type'])),
-      MapEntry('Siblings', _pick(['siblings'])),
-      MapEntry('Brothers', _pick(['brothers'])),
-      MapEntry('Sisters', _pick(['sisters'])),
-      MapEntry('Birth Order', _pick(['birth_order'])),
-      MapEntry('Province', _pick(['province'])),
-      MapEntry('Quota', _pick(['quota'])),
-      MapEntry('Contact No',
-          _pick(['contact_no', 'phone', 'mobile', 'father_contact'])),
-      MapEntry('Entry Type', _pick(['entry_type', 'admission_type'])),
-      MapEntry('Tribe', _pick(['tribe', 'caste'])),
-      MapEntry('Address', _pick(['address', 'home_address', 'permanent_address'])),
-    ];
-
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                fullNameWithParent,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
+  Widget _buildInfoTile(String label, String value, {IconData? icon}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FBF9),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 17, color: ParentPortalApp.primaryGreen),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            flex: 4,
+            child: Text(
+              label,
+              softWrap: true,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Colors.black54,
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.grey.shade300),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 5,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              softWrap: true,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: Colors.black87,
               ),
-              child: const Text(
-                'Personal Information',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionCard({
+    required String title,
+    required IconData icon,
+    required List<Widget> children,
+  }) {
+    return Card(
+      color: Colors.white,
+      elevation: 2,
+      margin: const EdgeInsets.only(bottom: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: ParentPortalApp.primaryGreen, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: ParentPortalApp.primaryGreen,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 18),
+            ...children.map(
+              (w) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: w,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cadetName =
+        _pick(['cadet_name', 'name', 'cadetname'], fallback: 'Cadet');
+    final fatherName =
+        _pick(['father_name', 'father', 'fathername'], fallback: '-');
+    final collegeNo = _pick(['college_no', 'college_number', 'collegeno']);
+    final status = _pick(['status', 'cadet_status']);
+    final psyCat =
+        _pick(['current_psy_cat', 'psy_cat', 'medical_cat', 'currentpsycat']);
+    final age = _pick(['age']);
+    final joiningDate =
+        _pick(['joining_date', 'date_of_joining', 'doj', 'joiningdate']);
+    final photoUrl = _resolvePhotoUrl(
+      _pick([
+        'photo',
+        'image',
+        'picture',
+        'cadet_photo',
+        'profile_pic',
+        'cadetphoto'
+      ], fallback: ''),
+    );
+
+    final classVal = _pick(['class', 'current_class', 'currentclass']);
+    final groupVal = _pick(['group', 'academic_group', 'group_name']);
+    final houseVal = _pick(['house', 'house_name', 'housename']);
+    final initialCat = _pick(
+        ['initial_category', 'initial_cat', 'entry_category', 'initialcategory']);
+    final fatherEdu =
+        _pick(['father_education', 'father_edu', 'fathereducation']);
+    final motherEdu =
+        _pick(['mother_education', 'mother_edu', 'mothereducation']);
+    final fatherStatus = _pick(['father_status', 'fatherstatus']);
+    final disease = _pick(['any_disease', 'disease', 'illness', 'anydisease']);
+    final familyStructure =
+        _pick(['family_structure', 'family_type', 'familystructure']);
+    final siblings = _pick(['siblings']);
+    final brothers = _pick(['brothers']);
+    final sisters = _pick(['sisters']);
+    final birthOrder = _pick(['birth_order', 'birthorder']);
+    final province = _pick(['province']);
+    final quota = _pick(['quota']);
+    final contactNo = _pick(
+        ['contact_no', 'phone', 'mobile', 'father_contact', 'contactno']);
+    final entryType = _pick(['entry_type', 'admission_type', 'entrytype']);
+    final tribe = _pick(['tribe', 'caste']);
+    final address =
+        _pick(['address', 'home_address', 'permanent_address']);
+
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
         Card(
           color: Colors.white,
-          elevation: 2,
+          elevation: 3,
+          margin: const EdgeInsets.only(bottom: 14),
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    SizedBox(
-                      width: 118,
+                    Container(
+                      width: 84,
+                      height: 100,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: ParentPortalApp.primaryGreen, width: 1.5),
+                        color: Colors.grey.shade100,
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: photoUrl.isNotEmpty
+                          ? Image.network(
+                              photoUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.person,
+                                size: 46,
+                                color: Colors.grey,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.person,
+                              size: 46,
+                              color: Colors.grey,
+                            ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 102,
-                            height: 122,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                  color: Colors.grey.shade400, width: 1.5),
-                              color: Colors.grey.shade100,
+                          Text(
+                            '$cadetName S/O $fatherName',
+                            softWrap: true,
+                            style: const TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.bold,
+                              color: ParentPortalApp.primaryGreen,
                             ),
-                            clipBehavior: Clip.antiAlias,
-                            child: photoUrl.isNotEmpty
-                                ? Image.network(
-                                    photoUrl,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
-                                      Icons.person,
-                                      size: 56,
-                                      color: Colors.grey,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.person,
-                                    size: 56,
-                                    color: Colors.grey,
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE8F5E9),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'College No: $collegeNo',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: ParentPortalApp.primaryGreen,
                                   ),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.grey.shade300),
-                            ),
-                            child: Text(
-                              'College No: $collegeNo',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text('Status:',
-                              style: TextStyle(
-                                  fontSize: 12, color: Colors.black54)),
-                          const SizedBox(height: 3),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.green.shade400),
-                            ),
-                            child: Text(
-                              status,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.green.shade800,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade50,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border:
+                                      Border.all(color: Colors.green.shade400),
+                                ),
+                                child: Text(
+                                  status,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.green.shade800,
+                                  ),
+                                ),
                               ),
-                            ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Table(
-                        border: TableBorder.all(
-                          color: Colors.grey.shade300,
-                          width: 1,
-                        ),
-                        columnWidths: const {
-                          0: IntrinsicColumnWidth(),
-                          1: FlexColumnWidth(),
-                        },
-                        children: fields.map((entry) {
-                          return TableRow(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 7),
-                                child: Text(
-                                  entry.key,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 7),
-                                child: Text(
-                                  entry.value,
-                                  style: const TextStyle(fontSize: 12.5),
-                                ),
-                              ),
-                            ],
-                          );
-                        }).toList(),
-                      ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                const Divider(),
-                Text(
-                  'Current Psy Cat: $psyCat',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Age: $age',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Joining Date: $joiningDate',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                ),
+                const Divider(height: 20),
+                _buildInfoTile('Current Psy Cat', psyCat,
+                    icon: Icons.health_and_safety),
+                const SizedBox(height: 8),
+                _buildInfoTile('Age', age, icon: Icons.cake),
+                const SizedBox(height: 8),
+                _buildInfoTile('Joining Date', joiningDate,
+                    icon: Icons.calendar_today),
               ],
             ),
           ),
+        ),
+        _buildSectionCard(
+          title: 'Academic & House Details',
+          icon: Icons.school,
+          children: [
+            _buildInfoTile('Class', classVal),
+            _buildInfoTile('Group', groupVal),
+            _buildInfoTile('House', houseVal),
+            _buildInfoTile('Initial Category', initialCat),
+            _buildInfoTile('Entry Type', entryType),
+            _buildInfoTile('Quota', quota),
+          ],
+        ),
+        _buildSectionCard(
+          title: 'Family, Medical & Background',
+          icon: Icons.family_restroom,
+          children: [
+            _buildInfoTile('Father Education', fatherEdu),
+            _buildInfoTile('Mother Education', motherEdu),
+            _buildInfoTile('Father Status', fatherStatus),
+            _buildInfoTile('Any Disease', disease),
+            _buildInfoTile('Family Structure', familyStructure),
+            _buildInfoTile('Siblings', siblings),
+            _buildInfoTile('Brothers', brothers),
+            _buildInfoTile('Sisters', sisters),
+            _buildInfoTile('Birth Order', birthOrder),
+            _buildInfoTile('Province', province),
+            _buildInfoTile('Tribe', tribe),
+          ],
+        ),
+        _buildSectionCard(
+          title: 'Contact & Residential Address',
+          icon: Icons.location_on,
+          children: [
+            _buildInfoTile('Contact No', contactNo, icon: Icons.phone),
+            _buildInfoTile('Address', address, icon: Icons.home),
+          ],
         ),
       ],
     );
@@ -1188,7 +1271,8 @@ class _DisciplineTab extends StatelessWidget {
                           fontWeight: FontWeight.bold, fontSize: 14.5),
                     ),
                     const SizedBox(height: 4),
-                    Text('Reason / Details: ${row['reason'] ?? row['details'] ?? '-'}'),
+                    Text(
+                        'Reason / Details: ${row['reason'] ?? row['details'] ?? '-'}'),
                     Text('Action Taken: ${row['action_taken'] ?? '-'}'),
                     if (explanation != null &&
                         explanation.toString().trim().isNotEmpty) ...[
