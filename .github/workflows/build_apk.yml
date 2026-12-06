@@ -31,13 +31,6 @@ jobs:
             flutter create --platforms=android --project-name parent_portal_app .
           fi
 
-      - name: Allow cleartext HTTP traffic for local XAMPP IP
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ] && ! grep -q "usesCleartextTraffic" "$MANIFEST"; then
-            sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' "$MANIFEST"
-          fi
-
       - name: Get dependencies
         run: flutter pub get
 
