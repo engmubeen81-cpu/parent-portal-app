@@ -396,10 +396,10 @@ class CadetDashboardScreen extends StatelessWidget {
       ['records', 'applications', 'items', 'list'],
     );
 
-    final headingTitle = profile['cadet_name'] != null &&
-            profile['father_name'] != null
-        ? '${profile['cadet_name']} S/O ${profile['father_name']}'
-        : (profile['cadet_name']?.toString() ?? 'Cadet Profile');
+    final headingTitle =
+        profile['cadet_name'] != null && profile['father_name'] != null
+            ? '${profile['cadet_name']} S/O ${profile['father_name']}'
+            : (profile['cadet_name']?.toString() ?? 'Cadet Profile');
 
     return DefaultTabController(
       length: 6,
@@ -471,7 +471,7 @@ class _PersonalInformationTab extends StatelessWidget {
     required this.apiUrl,
   });
 
-  String _pick(List<String> keys, {String fallback = 'Not Available'}) {
+  String _pick(List<String> keys, {String fallback = '-'}) {
     final normalized = <String, dynamic>{};
     profile.forEach((k, v) {
       normalized[k
@@ -492,22 +492,42 @@ class _PersonalInformationTab extends StatelessWidget {
     return fallback;
   }
 
-  String _resolvePhotoUrl(String rawPhoto) {
-    if (rawPhoto.isEmpty || rawPhoto == 'Not Available') return '';
-    if (rawPhoto.startsWith('http://') || rawPhoto.startsWith('https://')) {
-      return rawPhoto;
+  List<String> _buildPhotoCandidates(String rawPhoto) {
+    final cleaned = rawPhoto.trim();
+    if (cleaned.isEmpty || cleaned == '-') return const [];
+    if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) {
+      return [cleaned];
     }
+
     final uri = Uri.tryParse(apiUrl.trim());
-    if (uri == null || uri.host.isEmpty) return rawPhoto;
+    if (uri == null || uri.host.isEmpty) return [cleaned];
     final portPart = uri.hasPort ? ':${uri.port}' : '';
-    final cleanPath =
-        rawPhoto.startsWith('/') ? rawPhoto.substring(1) : rawPhoto;
-    return '${uri.scheme}://${uri.host}$portPart/$cleanPath';
+    final origin = '${uri.scheme}://${uri.host}$portPart';
+    final fileName = cleaned.split('/').last;
+
+    if (cleaned.contains('/')) {
+      final noLeadingSlash =
+          cleaned.startsWith('/') ? cleaned.substring(1) : cleaned;
+      return [
+        '$origin/$noLeadingSlash',
+        '$origin/cadet-college/$noLeadingSlash',
+        '$origin/uploads/profile_photos/$fileName',
+        '$origin/cadet-college/uploads/profile_photos/$fileName',
+      ];
+    }
+
+    return [
+      '$origin/uploads/profile_photos/$fileName',
+      '$origin/cadet-college/uploads/profile_photos/$fileName',
+      '$origin/assets/uploads/$fileName',
+      '$origin/cadet-college/assets/uploads/$fileName',
+    ];
   }
 
-  Widget _buildInfoTile(String label, String value, {IconData? icon}) {
+  Widget _buildInfoRow(String label, String value, IconData icon) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
         color: const Color(0xFFF9FBF9),
         borderRadius: BorderRadius.circular(10),
@@ -516,17 +536,15 @@ class _PersonalInformationTab extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 17, color: ParentPortalApp.primaryGreen),
-            const SizedBox(width: 8),
-          ],
+          Icon(icon, size: 18, color: ParentPortalApp.primaryGreen),
+          const SizedBox(width: 10),
           Expanded(
             flex: 4,
             child: Text(
               label,
               softWrap: true,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: Colors.black54,
               ),
@@ -540,7 +558,7 @@ class _PersonalInformationTab extends StatelessWidget {
               textAlign: TextAlign.right,
               softWrap: true,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 color: Colors.black87,
               ),
@@ -551,97 +569,30 @@ class _PersonalInformationTab extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionCard({
-    required String title,
-    required IconData icon,
-    required List<Widget> children,
-  }) {
-    return Card(
-      color: Colors.white,
-      elevation: 2,
-      margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: ParentPortalApp.primaryGreen, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: ParentPortalApp.primaryGreen,
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 18),
-            ...children.map(
-              (w) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: w,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final cadetName =
-        _pick(['cadet_name', 'name', 'cadetname'], fallback: 'Cadet');
-    final fatherName =
-        _pick(['father_name', 'father', 'fathername'], fallback: '-');
     final collegeNo = _pick(['college_no', 'college_number', 'collegeno']);
-    final status = _pick(['status', 'cadet_status']);
-    final psyCat =
-        _pick(['current_psy_cat', 'psy_cat', 'medical_cat', 'currentpsycat']);
-    final age = _pick(['age']);
+    final name = _pick(['cadet_name', 'name', 'cadetname']);
+    final fatherName = _pick(['father_name', 'father', 'fathername']);
+    final house = _pick(['house', 'house_name', 'housename']);
     final joiningDate =
-        _pick(['joining_date', 'date_of_joining', 'doj', 'joiningdate']);
-    final photoUrl = _resolvePhotoUrl(
-      _pick([
-        'photo',
-        'image',
-        'picture',
-        'cadet_photo',
-        'profile_pic',
-        'cadetphoto'
-      ], fallback: ''),
-    );
-
-    final classVal = _pick(['class', 'current_class', 'currentclass']);
-    final groupVal = _pick(['group', 'academic_group', 'group_name']);
-    final houseVal = _pick(['house', 'house_name', 'housename']);
-    final initialCat = _pick(
-        ['initial_category', 'initial_cat', 'entry_category', 'initialcategory']);
-    final fatherEdu =
-        _pick(['father_education', 'father_edu', 'fathereducation']);
-    final motherEdu =
-        _pick(['mother_education', 'mother_edu', 'mothereducation']);
-    final fatherStatus = _pick(['father_status', 'fatherstatus']);
-    final disease = _pick(['any_disease', 'disease', 'illness', 'anydisease']);
-    final familyStructure =
-        _pick(['family_structure', 'family_type', 'familystructure']);
-    final siblings = _pick(['siblings']);
-    final brothers = _pick(['brothers']);
-    final sisters = _pick(['sisters']);
-    final birthOrder = _pick(['birth_order', 'birthorder']);
+        _pick(['date_of_joining', 'joining_date', 'doj', 'joiningdate']);
+    final dateOfBirth =
+        _pick(['date_of_birth', 'dob', 'birth_date', 'dateofbirth']);
+    final group = _pick(['group', 'academic_group', 'group_name']);
+    final quota = _pick(['quota', 'quota_category']);
     final province = _pick(['province']);
-    final quota = _pick(['quota']);
-    final contactNo = _pick(
-        ['contact_no', 'phone', 'mobile', 'father_contact', 'contactno']);
-    final entryType = _pick(['entry_type', 'admission_type', 'entrytype']);
-    final tribe = _pick(['tribe', 'caste']);
-    final address =
-        _pick(['address', 'home_address', 'permanent_address']);
+    final tribe = _pick(['tribe', 'tribe_affiliation']);
+
+    final rawPhoto = _pick([
+      'profile_photo',
+      'photo',
+      'image',
+      'picture',
+      'cadet_photo',
+      'profile_pic',
+    ], fallback: '');
+    final photoCandidates = _buildPhotoCandidates(rawPhoto);
 
     return ListView(
       padding: const EdgeInsets.all(14),
@@ -649,152 +600,142 @@ class _PersonalInformationTab extends StatelessWidget {
         Card(
           color: Colors.white,
           elevation: 3,
-          margin: const EdgeInsets.only(bottom: 14),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 84,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: ParentPortalApp.primaryGreen, width: 1.5),
-                        color: Colors.grey.shade100,
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: photoUrl.isNotEmpty
-                          ? Image.network(
-                              photoUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.person,
-                                size: 46,
-                                color: Colors.grey,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.person,
-                              size: 46,
-                              color: Colors.grey,
-                            ),
-                    ),
+                    _CadetPhotoBox(urls: photoCandidates),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '$cadetName S/O $fatherName',
+                            name,
                             softWrap: true,
                             style: const TextStyle(
-                              fontSize: 16.5,
+                              fontSize: 17,
                               fontWeight: FontWeight.bold,
                               color: ParentPortalApp.primaryGreen,
                             ),
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'S/O $fatherName',
+                            softWrap: true,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
                           const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F5E9),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  'College No: $collegeNo',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: ParentPortalApp.primaryGreen,
-                                  ),
-                                ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8F5E9),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'College No: $collegeNo',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: ParentPortalApp.primaryGreen,
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.shade50,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border:
-                                      Border.all(color: Colors.green.shade400),
-                                ),
-                                child: Text(
-                                  status,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.green.shade800,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const Divider(height: 20),
-                _buildInfoTile('Current Psy Cat', psyCat,
-                    icon: Icons.health_and_safety),
-                const SizedBox(height: 8),
-                _buildInfoTile('Age', age, icon: Icons.cake),
-                const SizedBox(height: 8),
-                _buildInfoTile('Joining Date', joiningDate,
-                    icon: Icons.calendar_today),
+                const Divider(height: 22),
+                _buildInfoRow('College No', collegeNo, Icons.badge),
+                _buildInfoRow('Name', name, Icons.person),
+                _buildInfoRow('Father Name', fatherName, Icons.family_restroom),
+                _buildInfoRow('House', house, Icons.shield),
+                _buildInfoRow(
+                    'Joining Date', joiningDate, Icons.calendar_today),
+                _buildInfoRow('Date of Birth', dateOfBirth, Icons.cake),
+                _buildInfoRow('Group', group, Icons.menu_book),
+                _buildInfoRow('Quota', quota, Icons.how_to_reg),
+                _buildInfoRow('Province', province, Icons.map),
+                _buildInfoRow('Tribe', tribe, Icons.groups),
               ],
             ),
           ),
         ),
-        _buildSectionCard(
-          title: 'Academic & House Details',
-          icon: Icons.school,
-          children: [
-            _buildInfoTile('Class', classVal),
-            _buildInfoTile('Group', groupVal),
-            _buildInfoTile('House', houseVal),
-            _buildInfoTile('Initial Category', initialCat),
-            _buildInfoTile('Entry Type', entryType),
-            _buildInfoTile('Quota', quota),
-          ],
-        ),
-        _buildSectionCard(
-          title: 'Family, Medical & Background',
-          icon: Icons.family_restroom,
-          children: [
-            _buildInfoTile('Father Education', fatherEdu),
-            _buildInfoTile('Mother Education', motherEdu),
-            _buildInfoTile('Father Status', fatherStatus),
-            _buildInfoTile('Any Disease', disease),
-            _buildInfoTile('Family Structure', familyStructure),
-            _buildInfoTile('Siblings', siblings),
-            _buildInfoTile('Brothers', brothers),
-            _buildInfoTile('Sisters', sisters),
-            _buildInfoTile('Birth Order', birthOrder),
-            _buildInfoTile('Province', province),
-            _buildInfoTile('Tribe', tribe),
-          ],
-        ),
-        _buildSectionCard(
-          title: 'Contact & Residential Address',
-          icon: Icons.location_on,
-          children: [
-            _buildInfoTile('Contact No', contactNo, icon: Icons.phone),
-            _buildInfoTile('Address', address, icon: Icons.home),
-          ],
-        ),
       ],
+    );
+  }
+}
+
+class _CadetPhotoBox extends StatefulWidget {
+  final List<String> urls;
+
+  const _CadetPhotoBox({required this.urls});
+
+  @override
+  State<_CadetPhotoBox> createState() => _CadetPhotoBoxState();
+}
+
+class _CadetPhotoBoxState extends State<_CadetPhotoBox> {
+  int _index = 0;
+
+  @override
+  void didUpdateWidget(covariant _CadetPhotoBox oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.urls.join('|') != widget.urls.join('|')) {
+      _index = 0;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasUrl = widget.urls.isNotEmpty && _index < widget.urls.length;
+
+    return Container(
+      width: 90,
+      height: 112,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ParentPortalApp.primaryGreen, width: 1.5),
+        color: Colors.grey.shade100,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: hasUrl
+          ? Image.network(
+              widget.urls[_index],
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) {
+                if (_index + 1 < widget.urls.length) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      setState(() {
+                        _index++;
+                      });
+                    }
+                  });
+                }
+                return const Icon(
+                  Icons.person,
+                  size: 48,
+                  color: Colors.grey,
+                );
+              },
+            )
+          : const Icon(
+              Icons.person,
+              size: 48,
+              color: Colors.grey,
+            ),
     );
   }
 }
@@ -860,6 +801,23 @@ class _ClassExamResultsList extends StatelessWidget {
     required this.termResults,
   });
 
+  String _formatClassPosition(Map<String, dynamic> item) {
+    final pos = item['class_position']?.toString().trim() ?? '';
+    final totalInClass = (item['class_total'] ??
+            item['total_in_class'] ??
+            item['class_strength'])
+        ?.toString()
+        .trim();
+
+    if (pos.isEmpty) return '-';
+    if (!pos.contains('/') &&
+        totalInClass != null &&
+        totalInClass.isNotEmpty) {
+      return '$pos / $totalInClass';
+    }
+    return pos;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (termResults.isEmpty) {
@@ -874,6 +832,7 @@ class _ClassExamResultsList extends StatelessWidget {
       itemBuilder: (context, index) {
         final item = termResults[index] as Map<String, dynamic>;
         final subjects = item['subjects'] as Map<String, dynamic>?;
+        final positionDisplay = _formatClassPosition(item);
 
         return Card(
           color: Colors.white,
@@ -929,8 +888,8 @@ class _ClassExamResultsList extends StatelessWidget {
                       textColor: Colors.green.shade900,
                     ),
                     _SummaryChip(
-                      label: 'Class Position',
-                      value: '${item['class_position'] ?? '-'}',
+                      label: 'Class Position ($className)',
+                      value: positionDisplay,
                       bgColor: Colors.amber.shade100,
                       textColor: Colors.brown.shade900,
                     ),
