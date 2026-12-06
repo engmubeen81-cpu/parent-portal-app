@@ -28,7 +28,7 @@ jobs:
       - name: Create Android project if missing
         run: |
           if [ ! -d "android/app" ]; then
-            flutter create --platforms=android .
+            flutter create --platforms=android --project-name parent_portal_app .
           fi
 
       - name: Allow cleartext HTTP traffic for local XAMPP IP
