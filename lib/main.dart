@@ -9,16 +9,82 @@ void main() {
 class ParentPortalApp extends StatelessWidget {
   const ParentPortalApp({super.key});
 
+  static const Color primaryGreen = Color(0xFF1B4332);
+  static const Color accentGreen = Color(0xFF2D6A4F);
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Parents Portal',
+      title: 'Cadet College Spinkai Parents Portal Access',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF1B4332),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: primaryGreen,
+          primary: primaryGreen,
+          secondary: accentGreen,
+        ),
+        scaffoldBackgroundColor: primaryGreen,
         useMaterial3: true,
       ),
       home: const ParentLoginScreen(),
+    );
+  }
+}
+
+class CollegeMonogramWidget extends StatelessWidget {
+  final String apiUrl;
+  final double size;
+
+  const CollegeMonogramWidget({
+    super.key,
+    required this.apiUrl,
+    this.size = 76,
+  });
+
+  String _buildMonogramUrl() {
+    final uri = Uri.tryParse(apiUrl.trim());
+    if (uri == null || uri.host.isEmpty) {
+      return 'http://192.168.10.25/cadet-college/assets/uploads/Manogram.png';
+    }
+    final portPart = uri.hasPort ? ':${uri.port}' : '';
+    return '${uri.scheme}://${uri.host}$portPart/cadet-college/assets/uploads/Manogram.png';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final monogramUrl = _buildMonogramUrl();
+
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFD4AF37), width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: Image.network(
+          monogramUrl,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Container(
+            color: const Color(0xFF1B4332),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.shield,
+              color: Colors.white,
+              size: 36,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -58,15 +124,14 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
 
     if (apiUrl.isEmpty) {
       setState(() {
-        _errorMessage = 'Baraye meherbani API URL darj karein.';
+        _errorMessage = 'براہِ مہربانی API URL درج کریں۔';
       });
       return;
     }
 
     if (collegeNo.isEmpty || cnic.isEmpty) {
       setState(() {
-        _errorMessage =
-            'Baraye meherbani College Number aur Father CNIC dono darj karein.';
+        _errorMessage = 'اپنے بچے کا کالج نمبر اور فادر سی این آئی سی درج کریں';
       });
       return;
     }
@@ -83,11 +148,11 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
       });
 
       final response = await http.get(uri).timeout(const Duration(seconds: 15));
-
       final decoded = jsonDecode(response.body);
+
       if (decoded is! Map<String, dynamic>) {
         setState(() {
-          _errorMessage = 'Server se durust JSON jawab nahi mila.';
+          _errorMessage = 'سرور سے درست JSON جواب موصول نہیں ہوا۔';
           _isLoading = false;
         });
         return;
@@ -105,20 +170,23 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => CadetDashboardScreen(summaryData: summaryData),
+            builder: (_) => CadetDashboardScreen(
+              summaryData: summaryData,
+              apiUrl: apiUrl,
+            ),
           ),
         );
       } else {
         setState(() {
           _errorMessage = decoded['message']?.toString() ??
-              'Record nahi mila ya tasdeeq nakam rahi.';
+              'ریکارڈ نہیں ملا یا تصدیق مکمل نہیں ہو سکی۔';
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
         _errorMessage =
-            'Server se rabta nahi ho saka. Laptop IP, Wi-Fi aur XAMPP check karein.\nTafseel: $e';
+            'سرور سے رابطہ نہیں ہو سکا۔ لیپ ٹاپ IP، Wi-Fi اور XAMPP چیک کریں۔\nTafseel: $e';
         _isLoading = false;
       });
     }
@@ -127,13 +195,20 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ParentPortalApp.primaryGreen,
       appBar: AppBar(
-        title: const Text('Parents Portal — Cadet Details'),
+        backgroundColor: ParentPortalApp.primaryGreen,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text(
+          'CADET COLLEGE SPINKAI PARENTS PORTAL ACCESS',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+        ),
         centerTitle: true,
         actions: [
           IconButton(
             tooltip: 'API URL Settings',
-            icon: const Icon(Icons.link),
+            icon: const Icon(Icons.link, color: Colors.white),
             onPressed: () {
               setState(() {
                 _showApiField = !_showApiField;
@@ -146,34 +221,51 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
+            constraints: const BoxConstraints(maxWidth: 480),
             child: Card(
-              elevation: 3,
+              color: Colors.white,
+              elevation: 6,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(22),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.school,
-                        size: 52, color: Color(0xFF1B4332)),
+                    Center(
+                      child: CollegeMonogramWidget(
+                        apiUrl: _apiUrlController.text,
+                        size: 82,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Walidain Login (Parent Access)',
+                      'CADET COLLEGE SPINKAI PARENTS PORTAL ACCESS',
                       textAlign: TextAlign.center,
-                      style:
-                          TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: ParentPortalApp.primaryGreen,
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     const Text(
-                      'Apnay bachay ka College Number aur Father CNIC darj karein.',
+                      'اپنے بچے کا کالج نمبر اور فادر سی این آئی سی درج کریں',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black54),
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     if (_showApiField) ...[
                       TextField(
                         controller: _apiUrlController,
+                        onChanged: (_) => setState(() {}),
                         decoration: const InputDecoration(
                           labelText: 'API Endpoint URL',
                           hintText:
@@ -214,29 +306,38 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
                         ),
                         child: Text(
                           _errorMessage!,
-                          style: TextStyle(color: Colors.red.shade800),
+                          style: TextStyle(color: Colors.red.shade900),
                         ),
                       ),
                     ],
                     const SizedBox(height: 18),
-                    FilledButton.icon(
+                    ElevatedButton(
                       onPressed: _isLoading ? null : _fetchCadetSummary,
-                      icon: _isLoading
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ParentPortalApp.primaryGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: _isLoading
                           ? const SizedBox(
-                              width: 18,
-                              height: 18,
+                              width: 20,
+                              height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.search),
-                      label: Text(_isLoading
-                          ? 'Data aa raha hai...'
-                          : 'Mukamal Detail Dekhein'),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
+                          : const Text(
+                              'LOGIN',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
                     ),
                   ],
                 ),
@@ -251,76 +352,366 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
 
 class CadetDashboardScreen extends StatelessWidget {
   final Map<String, dynamic> summaryData;
+  final String apiUrl;
 
-  const CadetDashboardScreen({super.key, required this.summaryData});
+  const CadetDashboardScreen({
+    super.key,
+    required this.summaryData,
+    required this.apiUrl,
+  });
+
+  List<dynamic> _extractList(dynamic raw, List<String> nestedKeys) {
+    if (raw is List<dynamic>) return raw;
+    if (raw is Map<String, dynamic>) {
+      for (final key in nestedKeys) {
+        if (raw[key] is List<dynamic>) {
+          return raw[key] as List<dynamic>;
+        }
+      }
+    }
+    return <dynamic>[];
+  }
 
   @override
   Widget build(BuildContext context) {
-    final profile = (summaryData['profile'] as Map<String, dynamic>?) ??
-        <String, dynamic>{};
+    final profile =
+        (summaryData['profile'] as Map<String, dynamic>?) ?? <String, dynamic>{};
     final examsByClass =
         (summaryData['exams_by_class'] as Map<String, dynamic>?) ??
             <String, dynamic>{};
-    final petRecords = (summaryData['pet_records'] as List<dynamic>?) ?? [];
+    final petRecords =
+        _extractList(summaryData['pet_records'], ['records', 'items', 'list']);
     final games =
         (summaryData['games'] as Map<String, dynamic>?) ?? <String, dynamic>{};
     final discipline = (summaryData['discipline'] as Map<String, dynamic>?) ??
         <String, dynamic>{};
+    final feeRecords = _extractList(
+      summaryData['fee_details'] ?? summaryData['fees'] ?? summaryData['fee'],
+      ['records', 'challans', 'invoices', 'items', 'list'],
+    );
+    final leaveRecords = _extractList(
+      summaryData['leaves_detail'] ??
+          summaryData['leaves'] ??
+          summaryData['leave'],
+      ['records', 'applications', 'items', 'list'],
+    );
+
+    final headingTitle = profile['cadet_name'] != null &&
+            profile['father_name'] != null
+        ? '${profile['cadet_name']} S/O ${profile['father_name']}'
+        : (profile['cadet_name']?.toString() ?? 'Cadet Profile');
 
     return DefaultTabController(
-      length: 4,
+      length: 6,
       child: Scaffold(
+        backgroundColor: ParentPortalApp.primaryGreen,
         appBar: AppBar(
-          title: Text(
-            '${profile['cadet_name'] ?? 'Cadet'} (${profile['college_no'] ?? ''})',
+          backgroundColor: ParentPortalApp.primaryGreen,
+          foregroundColor: Colors.white,
+          title: Row(
+            children: [
+              CollegeMonogramWidget(apiUrl: apiUrl, size: 36),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  headingTitle,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
           ),
           bottom: const TabBar(
             isScrollable: true,
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Color(0xFFD4AF37),
             tabs: [
+              Tab(icon: Icon(Icons.person), text: 'Personal Info'),
               Tab(icon: Icon(Icons.menu_book), text: 'Exams'),
               Tab(icon: Icon(Icons.directions_run), text: 'PET Record'),
-              Tab(icon: Icon(Icons.sports_soccer), text: 'Games'),
+              Tab(icon: Icon(Icons.sports_soccer), text: 'Games & Ach.'),
               Tab(icon: Icon(Icons.gavel), text: 'Discipline / ED'),
+              Tab(icon: Icon(Icons.payments), text: 'Fee & Leaves'),
             ],
           ),
         ),
-        body: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.all(12),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F5E9),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFA5D6A7)),
+        body: Container(
+          margin: const EdgeInsets.only(top: 6),
+          decoration: const BoxDecoration(
+            color: Color(0xFFF4F6F5),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+          ),
+          child: TabBarView(
+            children: [
+              _PersonalInformationTab(profile: profile, apiUrl: apiUrl),
+              _ExamsClassNavigator(examsByClass: examsByClass),
+              _PetTab(petRecords: petRecords),
+              _GamesAndAchievementsTab(games: games),
+              _DisciplineTab(discipline: discipline),
+              _FeeAndLeavesTab(
+                feeRecords: feeRecords,
+                leaveRecords: leaveRecords,
               ),
-              child: Wrap(
-                spacing: 18,
-                runSpacing: 8,
-                children: [
-                  Text('Name: ${profile['cadet_name'] ?? '-'}',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  Text('Father: ${profile['father_name'] ?? '-'}'),
-                  Text('Class: ${profile['class'] ?? '-'}'),
-                  Text('House: ${profile['house'] ?? '-'}'),
-                  Text('Status: ${profile['status'] ?? '-'}'),
-                ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PersonalInformationTab extends StatelessWidget {
+  final Map<String, dynamic> profile;
+  final String apiUrl;
+
+  const _PersonalInformationTab({
+    required this.profile,
+    required this.apiUrl,
+  });
+
+  String _pick(List<String> keys, {String fallback = '-'}) {
+    for (final k in keys) {
+      final val = profile[k];
+      if (val != null && val.toString().trim().isNotEmpty) {
+        return val.toString().trim();
+      }
+    }
+    return fallback;
+  }
+
+  String _resolvePhotoUrl(String rawPhoto) {
+    if (rawPhoto.isEmpty || rawPhoto == '-') return '';
+    if (rawPhoto.startsWith('http://') || rawPhoto.startsWith('https://')) {
+      return rawPhoto;
+    }
+    final uri = Uri.tryParse(apiUrl.trim());
+    if (uri == null || uri.host.isEmpty) return rawPhoto;
+    final portPart = uri.hasPort ? ':${uri.port}' : '';
+    final cleanPath =
+        rawPhoto.startsWith('/') ? rawPhoto.substring(1) : rawPhoto;
+    return '${uri.scheme}://${uri.host}$portPart/$cleanPath';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fullNameWithParent =
+        '${_pick(['cadet_name', 'name'], fallback: 'Cadet')} S/O ${_pick(['father_name', 'father'], fallback: '-')}';
+    final collegeNo = _pick(['college_no', 'college_number']);
+    final status = _pick(['status', 'cadet_status']);
+    final psyCat = _pick(['current_psy_cat', 'psy_cat', 'medical_cat']);
+    final age = _pick(['age']);
+    final joiningDate = _pick(['joining_date', 'date_of_joining', 'doj']);
+    final photoUrl = _resolvePhotoUrl(
+      _pick(['photo', 'image', 'picture', 'cadet_photo', 'profile_pic'],
+          fallback: ''),
+    );
+
+    final fields = <MapEntry<String, String>>[
+      MapEntry('Class', _pick(['class', 'current_class'])),
+      MapEntry('Group', _pick(['group', 'academic_group'])),
+      MapEntry('House', _pick(['house', 'house_name'])),
+      MapEntry('Initial Category',
+          _pick(['initial_category', 'initial_cat', 'entry_category'])),
+      MapEntry('Father Education',
+          _pick(['father_education', 'father_edu'])),
+      MapEntry('Mother Education',
+          _pick(['mother_education', 'mother_edu'])),
+      MapEntry('Father Status', _pick(['father_status'])),
+      MapEntry('Any Disease', _pick(['any_disease', 'disease', 'illness'])),
+      MapEntry('Family Structure',
+          _pick(['family_structure', 'family_type'])),
+      MapEntry('Siblings', _pick(['siblings'])),
+      MapEntry('Brothers', _pick(['brothers'])),
+      MapEntry('Sisters', _pick(['sisters'])),
+      MapEntry('Birth Order', _pick(['birth_order'])),
+      MapEntry('Province', _pick(['province'])),
+      MapEntry('Quota', _pick(['quota'])),
+      MapEntry('Contact No',
+          _pick(['contact_no', 'phone', 'mobile', 'father_contact'])),
+      MapEntry('Entry Type', _pick(['entry_type', 'admission_type'])),
+      MapEntry('Tribe', _pick(['tribe', 'caste'])),
+      MapEntry('Address', _pick(['address', 'home_address', 'permanent_address'])),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                fullNameWithParent,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
               ),
             ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _ExamsClassNavigator(examsByClass: examsByClass),
-                  _PetTab(petRecords: petRecords),
-                  _GamesTab(games: games),
-                  _DisciplineTab(discipline: discipline),
-                ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: const Text(
+                'Personal Information',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 12),
+        Card(
+          color: Colors.white,
+          elevation: 2,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 118,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 102,
+                            height: 122,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                  color: Colors.grey.shade400, width: 1.5),
+                              color: Colors.grey.shade100,
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: photoUrl.isNotEmpty
+                                ? Image.network(
+                                    photoUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.person,
+                                      size: 56,
+                                      color: Colors.grey,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.person,
+                                    size: 56,
+                                    color: Colors.grey,
+                                  ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: Text(
+                              'College No: $collegeNo',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text('Status:',
+                              style: TextStyle(
+                                  fontSize: 12, color: Colors.black54)),
+                          const SizedBox(height: 3),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.green.shade400),
+                            ),
+                            child: Text(
+                              status,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.green.shade800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Table(
+                        border: TableBorder.all(
+                          color: Colors.grey.shade300,
+                          width: 1,
+                        ),
+                        columnWidths: const {
+                          0: IntrinsicColumnWidth(),
+                          1: FlexColumnWidth(),
+                        },
+                        children: fields.map((entry) {
+                          return TableRow(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 7),
+                                child: Text(
+                                  entry.key,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 7),
+                                child: Text(
+                                  entry.value,
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(),
+                Text(
+                  'Current Psy Cat: $psyCat',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Age: $age',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Joining Date: $joiningDate',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -345,11 +736,11 @@ class _ExamsClassNavigator extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            color: const Color(0xFFF1F8E9),
+            color: const Color(0xFFE8F5E9),
             child: const TabBar(
               isScrollable: true,
-              labelColor: Color(0xFF1B4332),
-              indicatorColor: Color(0xFF1B4332),
+              labelColor: ParentPortalApp.primaryGreen,
+              indicatorColor: ParentPortalApp.primaryGreen,
               tabs: [
                 Tab(text: 'Class 8th'),
                 Tab(text: 'Class 9th'),
@@ -402,6 +793,7 @@ class _ClassExamResultsList extends StatelessWidget {
         final subjects = item['subjects'] as Map<String, dynamic>?;
 
         return Card(
+          color: Colors.white,
           elevation: 2,
           margin: const EdgeInsets.only(bottom: 14),
           child: Padding(
@@ -417,7 +809,7 @@ class _ClassExamResultsList extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1B4332),
+                        color: ParentPortalApp.primaryGreen,
                       ),
                     ),
                     Text(
@@ -554,6 +946,7 @@ class _PetTab extends StatelessWidget {
       itemBuilder: (context, index) {
         final pet = petRecords[index] as Map<String, dynamic>;
         return Card(
+          color: Colors.white,
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
             title: Text(
@@ -570,9 +963,9 @@ class _PetTab extends StatelessWidget {
   }
 }
 
-class _GamesTab extends StatelessWidget {
+class _GamesAndAchievementsTab extends StatelessWidget {
   final Map<String, dynamic> games;
-  const _GamesTab({required this.games});
+  const _GamesAndAchievementsTab({required this.games});
 
   @override
   Widget build(BuildContext context) {
@@ -583,50 +976,81 @@ class _GamesTab extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       children: [
         Card(
+          color: Colors.white,
           child: ListTile(
-            title: const Text('Games & Sports Info',
+            leading: const Icon(Icons.sports,
+                color: ParentPortalApp.primaryGreen, size: 30),
+            title: const Text('Games & Sports Profile',
                 style: TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text(
               'Game: ${games['game'] ?? '-'}\nPrimary Sport: ${games['primary_sport'] ?? '-'}\nSecondary Sport: ${games['secondary_sport'] ?? '-'}',
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        const Text('Teams',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        if (teams.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('Koi team record nahi mila.'),
-          )
-        else
-          ...teams.map((t) {
-            final team = t as Map<String, dynamic>;
-            return Card(
-              child: ListTile(
-                title: Text(team['team_name']?.toString() ?? 'Team'),
-                subtitle: Text(
-                  'Sport: ${team['sport_name'] ?? '-'}  |  Position: ${team['position'] ?? '-'}  |  Status: ${team['player_status'] ?? '-'}',
-                ),
-              ),
-            );
-          }),
-        const SizedBox(height: 10),
-        const Text('Achievements',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        const Text('Achievements & Honours',
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: ParentPortalApp.primaryGreen)),
+        const SizedBox(height: 6),
         if (achievements.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('Koi achievement record nahi mila.'),
+          const Card(
+            color: Colors.white,
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('Koi achievement record mawjood nahi hai.'),
+            ),
           )
         else
           ...achievements.map((a) {
             final ach = a as Map<String, dynamic>;
             return Card(
+              color: Colors.white,
+              margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
-                title: Text(ach['title']?.toString() ?? 'Achievement'),
+                leading: const Icon(Icons.emoji_events,
+                    color: Color(0xFFD4AF37), size: 28),
+                title: Text(
+                  ach['title']?.toString() ??
+                      ach['achievement']?.toString() ??
+                      'Achievement',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 subtitle: Text(
-                  'Date: ${ach['achievement_date'] ?? '-'}  |  Level: ${ach['level'] ?? '-'}  |  By: ${ach['orgnized_by'] ?? '-'}\n${ach['remarks'] ?? ''}',
+                  'Date: ${ach['achievement_date'] ?? ach['date'] ?? '-'}  |  Level: ${ach['level'] ?? '-'}  |  Organized By: ${ach['orgnized_by'] ?? ach['organized_by'] ?? '-'}\nRemarks: ${ach['remarks'] ?? ach['details'] ?? '-'}',
+                ),
+              ),
+            );
+          }),
+        const SizedBox(height: 12),
+        const Text('Teams Representation',
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: ParentPortalApp.primaryGreen)),
+        const SizedBox(height: 6),
+        if (teams.isEmpty)
+          const Card(
+            color: Colors.white,
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('Koi team record mawjood nahi hai.'),
+            ),
+          )
+        else
+          ...teams.map((t) {
+            final team = t as Map<String, dynamic>;
+            return Card(
+              color: Colors.white,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                leading: const Icon(Icons.groups,
+                    color: ParentPortalApp.accentGreen),
+                title: Text(team['team_name']?.toString() ?? 'Team',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(
+                  'Sport: ${team['sport_name'] ?? '-'}  |  Position: ${team['position'] ?? '-'}  |  Status: ${team['player_status'] ?? '-'}',
                 ),
               ),
             );
@@ -644,11 +1068,12 @@ class _DisciplineTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final records = (discipline['records'] as List<dynamic>?) ?? [];
     final warnings = (discipline['warnings'] as List<dynamic>?) ?? [];
+    final explanations = (discipline['explanations'] as List<dynamic>?) ?? [];
 
-    if (records.isEmpty && warnings.isEmpty) {
+    if (records.isEmpty && warnings.isEmpty && explanations.isEmpty) {
       return const Center(
-        child:
-            Text('Koi discipline, punishment ya ED record mawjood nahi hai.'),
+        child: Text(
+            'Koi discipline, punishment, ED, warning ya explanation record mawjood nahi hai.'),
       );
     }
 
@@ -656,44 +1081,246 @@ class _DisciplineTab extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       children: [
         const Text('Punishments / ED & Discipline Record',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: ParentPortalApp.primaryGreen)),
         const SizedBox(height: 6),
-        ...records.map((r) {
-          final row = r as Map<String, dynamic>;
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              title: Text(
-                '${row['offence'] ?? 'Offence'} (${row['offence_date'] ?? '-'})',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                'Class: ${row['class'] ?? '-'}  |  Punishment / ED: ${row['punishment'] ?? '-'}\nAdjutant Remarks: ${row['adjutant_remarks'] ?? '-'}',
-              ),
+        if (records.isEmpty)
+          const Card(
+            color: Colors.white,
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('Koi punishment ya ED record nahi hai.'),
             ),
-          );
-        }),
-        const SizedBox(height: 10),
-        if (warnings.isNotEmpty) ...[
-          const Text('Warnings',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
+          )
+        else
+          ...records.map((r) {
+            final row = r as Map<String, dynamic>;
+            final attachedWarning = row['warning'] ?? row['warning_text'];
+            final attachedExplanation =
+                row['explanation'] ?? row['cadet_explanation'] ?? row['reply'];
+            return Card(
+              color: Colors.white,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${row['offence'] ?? 'Offence'} (${row['offence_date'] ?? '-'})',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Class: ${row['class'] ?? '-'}  |  Punishment / ED: ${row['punishment'] ?? '-'}',
+                    ),
+                    if (row['adjutant_remarks'] != null &&
+                        row['adjutant_remarks'].toString().trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                            'Adjutant Remarks: ${row['adjutant_remarks']}'),
+                      ),
+                    if (attachedWarning != null &&
+                        attachedWarning.toString().trim().isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(top: 6),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade50,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text('Attached Warning: $attachedWarning'),
+                      ),
+                    if (attachedExplanation != null &&
+                        attachedExplanation.toString().trim().isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(top: 6),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child:
+                            Text('Attached Explanation: $attachedExplanation'),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        const SizedBox(height: 12),
+        const Text('Warnings & Explanations',
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: ParentPortalApp.primaryGreen)),
+        const SizedBox(height: 6),
+        if (warnings.isEmpty && explanations.isEmpty)
+          const Card(
+            color: Colors.white,
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('Koi warning ya explanation record nahi hai.'),
+            ),
+          )
+        else ...[
           ...warnings.map((w) {
             final row = w as Map<String, dynamic>;
+            final explanation = row['explanation'] ??
+                row['cadet_explanation'] ??
+                row['reply'] ??
+                row['response'];
             return Card(
+              color: Colors.white,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Warning: ${row['warning_type'] ?? row['title'] ?? 'Warning'} (${row['issue_date'] ?? row['date'] ?? '-'})',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 14.5),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('Reason / Details: ${row['reason'] ?? row['details'] ?? '-'}'),
+                    Text('Action Taken: ${row['action_taken'] ?? '-'}'),
+                    if (explanation != null &&
+                        explanation.toString().trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.shade50,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.amber.shade200),
+                        ),
+                        child: Text(
+                          'Explanation: $explanation',
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
+          ...explanations.map((ex) {
+            final row = ex as Map<String, dynamic>;
+            return Card(
+              color: Colors.white,
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
                 title: Text(
-                  '${row['warning_type'] ?? 'Warning'} (${row['issue_date'] ?? '-'})',
+                  'Explanation (${row['date'] ?? row['submitted_date'] ?? '-'})',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 subtitle: Text(
-                  'Reason: ${row['reason'] ?? '-'}\nAction: ${row['action_taken'] ?? '-'}',
+                  'Subject / Ref: ${row['subject'] ?? row['warning_type'] ?? '-'}\nExplanation: ${row['explanation'] ?? row['details'] ?? row['text'] ?? '-'}',
                 ),
               ),
             );
           }),
         ],
+      ],
+    );
+  }
+}
+
+class _FeeAndLeavesTab extends StatelessWidget {
+  final List<dynamic> feeRecords;
+  final List<dynamic> leaveRecords;
+
+  const _FeeAndLeavesTab({
+    required this.feeRecords,
+    required this.leaveRecords,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        const Text(
+          'Fee Details',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: ParentPortalApp.primaryGreen,
+          ),
+        ),
+        const SizedBox(height: 6),
+        if (feeRecords.isEmpty)
+          const Card(
+            color: Colors.white,
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('Koi fee record mawjood nahi hai.'),
+            ),
+          )
+        else
+          ...feeRecords.map((f) {
+            final fee = f as Map<String, dynamic>;
+            return Card(
+              color: Colors.white,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                leading: const Icon(Icons.receipt_long,
+                    color: ParentPortalApp.primaryGreen),
+                title: Text(
+                  '${fee['title'] ?? fee['fee_type'] ?? fee['term'] ?? 'Fee Challan'}  •  Amount: ${fee['amount'] ?? fee['total_amount'] ?? '-'}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  'Status: ${fee['status'] ?? fee['payment_status'] ?? '-'}  |  Paid: ${fee['paid_amount'] ?? '-'}  |  Due/Balance: ${fee['balance'] ?? fee['due_amount'] ?? '-'}\nDate / Due Date: ${fee['payment_date'] ?? fee['due_date'] ?? fee['created_at'] ?? '-'}',
+                ),
+              ),
+            );
+          }),
+        const SizedBox(height: 14),
+        const Text(
+          'Leaves Detail',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: ParentPortalApp.primaryGreen,
+          ),
+        ),
+        const SizedBox(height: 6),
+        if (leaveRecords.isEmpty)
+          const Card(
+            color: Colors.white,
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('Koi leave record mawjood nahi hai.'),
+            ),
+          )
+        else
+          ...leaveRecords.map((l) {
+            final leave = l as Map<String, dynamic>;
+            return Card(
+              color: Colors.white,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                leading: const Icon(Icons.event_available,
+                    color: ParentPortalApp.accentGreen),
+                title: Text(
+                  '${leave['leave_type'] ?? leave['type'] ?? 'Leave'}  (${leave['status'] ?? '-'})',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  'From: ${leave['from_date'] ?? leave['start_date'] ?? '-'}  To: ${leave['to_date'] ?? leave['end_date'] ?? '-'}  |  Days: ${leave['days'] ?? leave['total_days'] ?? '-'}\nReason / Remarks: ${leave['reason'] ?? leave['remarks'] ?? '-'}',
+                ),
+              ),
+            );
+          }),
       ],
     );
   }
